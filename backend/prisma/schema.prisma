@@ -11,3 +11,127 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Role {
+  ADMIN
+  TAILOR
+  BUYER
+}
+
+enum OrderStatus {
+  PENDING
+  READY_FOR_PICKUP
+  COMPLETED
+  CANCELLED
+}
+
+enum InventoryType {
+  IN
+  OUT
+}
+
+model User {
+  id       String   @id @default(cuid())
+  name     String
+  email     String   @unique
+  password  String
+  phone String?
+
+  role      Role    
+
+  //BUYER
+  orders Order[] @relation("BuyerOrders")
+
+  //TAILOR
+  productionLogs ProductionLog[]
+
+  //ADMIN
+  recordedTransactions Transaction[] @relation("AdminTransactions")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Inventory {
+  id String @id @default(cuid())
+
+  quantity Int @default(0)
+
+  logs InventoryLog[]
+
+  description String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ProductionLog {
+  id String @id @default(cuid())
+
+  tailorId String
+  quantity Int
+  remarks String?
+
+  producedAt DateTime @default(now())
+
+  tailor User @relation(fields: [tailorId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id String @id @default(cuid())
+
+  buyerId String
+
+  bundles Int
+
+  pickupDate DateTime
+
+  status OrderStatus @default(PENDING)
+
+  buyer User @relation("BuyerOrders", fields: [buyerId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
+}
+
+model Transaction {
+  id String @id @default(cuid())
+
+  //Null if walk-in customer / transaction
+  orderId String? @unique
+
+  recordedByAdminId String
+
+  bundles Int
+
+  remarks String?
+
+  transactionDate DateTime @default(now())
+
+  order Order? @relation(fields: [orderId], references: [id])
+
+  recordedByAdmin User @relation("AdminTransactions", fields: [recordedByAdminId], references: [id])
+
+  createdAt DateTime @default(now())
+
+}
+
+model InventoryLog {
+  id String @id @default(cuid())
+
+  inventoryId String
+
+  quantity Int
+  
+  type InventoryType
+
+  remarks String?
+
+  inventory Inventory @relation(fields: [inventoryId], references: [id])
+
+  createdAt DateTime @default(now())
+}
